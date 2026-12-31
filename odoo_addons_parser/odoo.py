@@ -126,6 +126,4 @@ class OdooParser:
                         data[module_name][key].update(module_data[key])
                         continue
                     data[module_name][key] = module_data[key]
-            else:
-                data[module_name] = module_data
         return data

@@ -6,7 +6,7 @@ import os
 import pathlib
 import typing
 
-from .module import ModuleParser
+from .module import MANIFEST_FILES, ModuleParser
 
 
 class RepositoryParser:
@@ -29,8 +29,12 @@ class RepositoryParser:
     @property
     def module_paths(self) -> list[os.PathLike]:
         return sorted(
-            set(map(lambda fp: fp.parent, self.folder_path.glob("*/__manifest__.py")))
-            | set(map(lambda fp: fp.parent, self.folder_path.glob("*/__openerp__.py")))
+            {
+                path.parent
+                for name in MANIFEST_FILES
+                for path in self.folder_path.glob(f"*/{name}")
+                if path.is_file()
+            }
         )
 
     def _scan_module(self, module_path):
