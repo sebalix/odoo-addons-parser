@@ -84,13 +84,19 @@ class ModuleParser:
             return manifest
 
     def _run(self):
+        data_paths = None
         for file_path in self.file_paths:
             if self._code_stats:
                 self._run_code_stats(file_path)
             if self._scan_models and file_path.suffix == ".py":
                 self._run_scan_models(file_path)
-            if self._scan_data and file_path.suffix in [".xml", ".csv"]:
-                self._run_scan_data(file_path)
+            if self._scan_data and file_path.suffix in (".xml", ".csv"):
+                relative_path = file_path.relative_to(self.folder_path)
+                if relative_path.parts[0] in ("static", "tests"):
+                    continue
+                if data_paths is None:
+                    data_paths = self._get_data_paths()
+                self._run_scan_data(file_path, data_paths.get(relative_path))
         if self._scan_models:
             self._finalize_models()
         if self._code_stats:
@@ -224,41 +230,30 @@ class ModuleParser:
             else:
                 model["inherit"] = values
 
-    def _run_scan_data(self, file_path: pathlib.Path):
-        """Parse XML and CSV files and extract data records."""
+    def _get_data_paths(self) -> dict[pathlib.Path, str]:
+        """Index manifest paths once per scan. Data takes precedence over demo."""
         manifest = self.manifest
-        data_paths = [pathlib.Path(path) for path in manifest.get("data", [])]
-        demo_paths = [pathlib.Path(path) for path in manifest.get("demo", [])]
+        return {
+            pathlib.Path(path): section
+            for section in ("demo", "data")
+            for path in manifest.get(section, [])
+        }
+
+    def _run_scan_data(self, file_path: pathlib.Path, section: typing.Optional[str]):
+        """Parse XML and CSV files, including those not listed in the manifest."""
+        loaded = section is not None
         try:
-            # Make file path relative to module path for consistency
-            relative_file_path = file_path.relative_to(self.folder_path)
-            # Ignore frontend (static) and tests files
-            if relative_file_path.parts[0] in ("static", "tests"):
-                return
-            # Backend files
+            if file_path.suffix == ".xml":
+                xml_file = XmlFile(self.folder_path, file_path, loaded=loaded)
+                file_data = xml_file.to_dict()
+            elif file_path.suffix == ".csv":
+                csv_file = CsvFile(self.folder_path, file_path, loaded=loaded)
+                file_data = csv_file.to_dict()
             else:
-                # Classify the file as data/demo or not loaded
-                demo = loaded = False
-                if relative_file_path in data_paths:
-                    loaded = True
-                elif relative_file_path in demo_paths:
-                    loaded = True
-                    demo = True
-                # Handle different file types
-                if file_path.suffix == ".xml":
-                    xml_file = XmlFile(self.folder_path, file_path, loaded=loaded)
-                    file_data = xml_file.to_dict()
-                elif file_path.suffix == ".csv":
-                    csv_file = CsvFile(self.folder_path, file_path, loaded=loaded)
-                    file_data = csv_file.to_dict()
-                else:
-                    return
-                # Merge into self.data or self.demo structure
-                collection = self.demo if demo else self.data
-                for model_name, records in file_data.items():
-                    if model_name not in collection:
-                        collection[model_name] = []
-                    collection[model_name].extend(records)
+                return
+            collection = self.demo if section == "demo" else self.data
+            for model_name, records in file_data.items():
+                collection.setdefault(model_name, []).extend(records)
         except NotImplementedError:
             _logger.error(f"Unable to parse data file {file_path}")
             raise

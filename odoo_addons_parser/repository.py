@@ -18,6 +18,7 @@ class RepositoryParser:
         workers: int = 0,
         code_stats: bool = True,
         scan_models: bool = True,
+        scan_data: bool = True,
     ):
         self.folder_path = pathlib.Path(folder_path).resolve()
         self.languages = languages
@@ -25,6 +26,7 @@ class RepositoryParser:
         self.workers = workers
         self._code_stats = code_stats
         self._scan_models = scan_models
+        self._scan_data = scan_data
 
     @property
     def module_paths(self) -> list[os.PathLike]:
@@ -40,6 +42,7 @@ class RepositoryParser:
             repo_parser=self,
             code_stats=self._code_stats,
             scan_models=self._scan_models,
+            scan_data=self._scan_data,
         )
         return parser.to_dict()
 

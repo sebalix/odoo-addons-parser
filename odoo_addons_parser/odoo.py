@@ -57,6 +57,7 @@ class OdooParser:
         ),
         base_models_paths: tuple[os.PathLike, ...] = ODOO_BASE_MODELS_PATHS,
         base_models_key: str = "__odoo__",
+        scan_data: bool = True,
     ):
         self.folder_path = pathlib.Path(folder_path).resolve()
         self.languages = languages
@@ -64,6 +65,7 @@ class OdooParser:
         self.workers = workers
         self._code_stats = code_stats
         self._scan_models = scan_models
+        self._scan_data = scan_data
         self._addons_paths = addons_paths
         self._base_models_paths = []
         for base_models_path in base_models_paths:
@@ -95,6 +97,7 @@ class OdooParser:
                     workers=self.workers,
                     code_stats=self._code_stats,
                     scan_models=self._scan_models,
+                    scan_data=self._scan_data,
                 )
             )
 
