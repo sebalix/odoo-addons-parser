@@ -53,7 +53,7 @@ class ModuleParser:
     def _get_manifest_path(folder_path):
         for manifest_name in MANIFEST_FILES:
             manifest_path = pathlib.Path(folder_path, manifest_name)
-            if manifest_path.exists():
+            if manifest_path.is_file():
                 return manifest_path
 
     @property
